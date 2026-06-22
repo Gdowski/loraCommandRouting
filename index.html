@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>LoRa Gateway Command Routing — Old API vs Unified API</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: #0d1117;
+  color: #e1e4e8;
+  padding: 14px;
+  min-height: 100vh;
+}
+
+h1 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #f0f6fc;
+  text-align: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #21262d;
+  margin-bottom: 12px;
+  letter-spacing: 0.3px;
+}
+
+.top-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+}
+
+.ctrl { display: flex; align-items: center; gap: 6px; }
+.ctrl label { font-size: 12px; color: #8b949e; white-space: nowrap; }
+.ctrl input[type=range] { width: 90px; accent-color: #58a6ff; cursor: pointer; }
+.ctrl .val { font-size: 12px; font-weight: 700; color: #58a6ff; min-width: 28px; }
+
+.sep { width: 1px; height: 20px; background: #30363d; }
+
+button {
+  padding: 5px 13px;
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid #30363d;
+  background: #21262d;
+  color: #e1e4e8;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.1s;
+}
+button:hover { background: #2d333b; }
+button.btn-green { background: #1a3a1a; border-color: #2ea043; color: #56d364; }
+button.btn-green:hover { background: #2a5c2a; }
+button.btn-orange { background: #3a2a10; border-color: #bb8009; color: #e3b341; }
+button.btn-orange:hover { background: #5c4015; }
+button.btn-red { background: #3a1010; border-color: #f85149; color: #f85149; }
+button.btn-red:hover { background: #5c1818; }
+button.btn-reset { background: #161b22; border-color: #30363d; color: #8b949e; }
+button.btn-reset:hover { background: #21262d; }
+
+.panels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.panel {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #21262d;
+}
+.panel-head h2 { font-size: 13px; font-weight: 600; color: #f0f6fc; }
+.badge {
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+.badge-old { background: #1b2a4a; color: #79c0ff; border: 1px solid #1f4e8e; }
+.badge-new { background: #1a3a1a; color: #56d364; border: 1px solid #2ea043; }
+
+canvas {
+  display: block;
+  width: 100%;
+  border-radius: 4px;
+  background: #0d1117;
+}
+
+.meters {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.meter-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+}
+.meter-gw-label {
+  min-width: 52px;
+  font-weight: 600;
+  font-size: 11px;
+}
+.meter-track {
+  flex: 1;
+  height: 10px;
+  background: #0d1117;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid #21262d;
+  position: relative;
+}
+.meter-fill {
+  height: 100%;
+  border-radius: 5px;
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+.meter-fill.c-safe    { background: #2ea043; }
+.meter-fill.c-warn    { background: #e3b341; }
+.meter-fill.c-danger  { background: #f85149; }
+.meter-num {
+  min-width: 44px;
+  text-align: right;
+  font-weight: 700;
+  font-size: 11px;
+}
+.meter-num.c-safe   { color: #56d364; }
+.meter-num.c-warn   { color: #e3b341; }
+.meter-num.c-danger { color: #f85149; }
+
+.overflow-banner {
+  margin-top: 6px;
+  padding: 5px 10px;
+  background: #2a0e0e;
+  border: 1px solid #f85149;
+  border-radius: 5px;
+  font-size: 11px;
+  color: #f85149;
+  display: none;
+}
+.overflow-banner.show { display: block; }
+
+.bottom {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.stat-box {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+.stat-box h3 {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #8b949e;
+  margin-bottom: 10px;
+}
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+  gap: 8px;
+}
+.stat-item { display: flex; flex-direction: column; gap: 2px; }
+.stat-label { font-size: 10px; color: #6e7681; }
+.stat-val { font-size: 22px; font-weight: 700; color: #f0f6fc; }
+.stat-val.good { color: #56d364; }
+.stat-val.danger { color: #f85149; }
+.stat-val.warn { color: #e3b341; }
+
+.legend {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 10px;
+  color: #6e7681;
+  padding-top: 8px;
+  border-top: 1px solid #21262d;
+}
+.leg-item { display: flex; align-items: center; gap: 4px; }
+.leg-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+.log {
+  margin-top: 12px;
+  background: #0d1117;
+  border: 1px solid #21262d;
+  border-radius: 8px;
+  padding: 8px 10px;
+  height: 100px;
+  overflow-y: auto;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 10px;
+}
+.log-line { padding: 1px 0; border-bottom: 1px solid #161b22; color: #6e7681; }
+.log-line .ts { color: #30a0ff; }
+.log-line .cmd { color: #e3b341; }
+.log-line .dlv { color: #56d364; }
+.log-line .ovf { color: #f85149; font-weight: 700; }
+.log-line .mig { color: #bc8cff; }
+.log-line .sys { color: #8b949e; }
+</style>
+</head>
+<body>
+
+<h1>LoRa Gateway Command Routing — Old API vs New Unified API</h1>
+
+<div class="top-controls">
+  <div class="ctrl">
+    <label>Sheep</label>
+    <input type="range" id="slSheep" min="20" max="300" value="200" step="10">
+    <span class="val" id="vSheep">200</span>
+  </div>
+  <div class="ctrl">
+    <label>Gateways</label>
+    <input type="range" id="slGW" min="2" max="8" value="4">
+    <span class="val" id="vGW">4</span>
+  </div>
+  <div class="ctrl">
+    <label>Speed</label>
+    <input type="range" id="slSpeed" min="1" max="20" value="5">
+    <span class="val" id="vSpeed">5×</span>
+  </div>
+  <div class="sep"></div>
+  <button class="btn-green" onclick="doSameCmd()" title="Old: broadcast group (1 slot/GW) | New: 1 slot per sheep on last-seen GW">Send same cmd to all sheep</button>
+  <button class="btn-orange" onclick="doIndividualCmds()" title="Old direct: queued on all recent GWs per sheep | New: 1 slot on single last-seen GW">Send individual cmds (per sheep)</button>
+  <button class="btn-red" onclick="doConverge()" title="Moves all sheep toward GW-A — triggers overflow in targeted mode if individual cmds sent after">Converge sheep → one GW</button>
+  <button class="btn-reset" onclick="doReset()">↺ Reset</button>
+</div>
+
+<div class="panels">
+  <div class="panel" id="panelBcast">
+    <div class="panel-head">
+      <h2>Old API</h2>
+      <span class="badge badge-old">Broadcast = 1 slot/GW &nbsp;|&nbsp; Direct = queued on all recent GWs</span>
+    </div>
+    <canvas id="cvBcast" width="640" height="320"></canvas>
+    <div class="meters" id="metersBcast"></div>
+    <div class="overflow-banner" id="ovfBcast">⚠ GW queue overflow — broadcast command dropped on at least one gateway</div>
+  </div>
+  <div class="panel" id="panelTarg">
+    <div class="panel-head">
+      <h2>New Unified API</h2>
+      <span class="badge badge-new">Targeted = 1 slot on most-recent GW only, migrates on sheep movement</span>
+    </div>
+    <canvas id="cvTarg" width="640" height="320"></canvas>
+    <div class="meters" id="metersTarg"></div>
+    <div class="overflow-banner" id="ovfTarg">⚠ GW queue overflow — command for sheep dropped (GW at 50-slot limit)</div>
+  </div>
+</div>
+
+<div class="bottom">
+  <div class="stat-box">
+    <h3>Old API Stats</h3>
+    <div class="stat-grid">
+      <div class="stat-item">
+        <span class="stat-label">Server queue</span>
+        <span class="stat-val warn" id="sbSrvQ">0</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">GW slots used</span>
+        <span class="stat-val" id="sbSlots">0</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Delivered</span>
+        <span class="stat-val good" id="sbDeliv">0</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Overflowed</span>
+        <span class="stat-val danger" id="sbOvf">0</span>
+      </div>
+    </div>
+    <div class="legend">
+      <div class="leg-item"><div class="leg-dot" style="background:#4a6688"></div> Sheep uplink → GW buffer</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#2a5a9a"></div> GW batch → server</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#58a6ff"></div> Server → GW (old API cmd)</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#56d364"></div> GW → sheep (delivered)</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#e3b341"></div> Sheep has pending cmd</div>
+      <div style="width:100%;font-size:10px;color:#444d56;padding-top:2px">■■■■■ = uplink buffer (5 slots). Arc = time to next flush. Cmd sent on any GW connection, not tied to sheep's uplink.</div>
+    </div>
+  </div>
+  <div class="stat-box">
+    <h3>New Unified API Stats</h3>
+    <div class="stat-grid">
+      <div class="stat-item">
+        <span class="stat-label">Server queue</span>
+        <span class="stat-val warn" id="stSrvQ">0</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">GW slots</span>
+        <span class="stat-val" id="stSlots">0</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Delivered</span>
+        <span class="stat-val good" id="stDeliv">0</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Overflowed</span>
+        <span class="stat-val danger" id="stOvf">0</span>
+      </div>
+    </div>
+    <div class="legend">
+      <div class="leg-item"><div class="leg-dot" style="background:#4a6688"></div> Sheep uplink → GW buffer</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#2a5a9a"></div> GW batch → server</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#56d364"></div> Server → GW (targeted cmd)</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#56d364"></div> GW → sheep (delivered)</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#e3b341"></div> Sheep has pending cmd</div>
+      <div style="width:100%;font-size:10px;color:#444d56;padding-top:2px">■■■■■ = uplink buffer (5 slots). Arc = time to next flush. Cmd sent only when sheep's uplink appears in that GW's batch.</div>
+    </div>
+  </div>
+</div>
+
+<div class="log" id="logEl">
+  <div class="log-line"><span class="ts">[--:--]</span> <span class="sys">Simulation ready. Use the buttons above to run scenarios.</span></div>
+</div>
+
+<script>
+// ──────────────────────────────────────────────
+// Constants & Config
+// ──────────────────────────────────────────────
+const MAX_Q = 50;
+const CW = 640, CH = 320;
+const SRV_X = CW / 2, SRV_Y = 22;
+const GW_COLORS = ['#58a6ff','#56d364','#f78166','#e3b341','#bc8cff','#79c0ff','#ffa657','#d2a8ff'];
+
+// ──────────────────────────────────────────────
+// State
+// ──────────────────────────────────────────────
+let gws = [], flock = [], pkts = {b:[], t:[]};
+// New API: server-side targeted queue — sheepId → Set<cmdId>
+// Transferred to GW only when that GW's batch includes the sheep's uplink
+let serverTargeted = new Map();
+// Old API: server-side broadcast/direct queue — gwId → [{cmdId, pending: Set<sheepId>}]
+// Sent to GW on next connection (not tied to any specific sheep's uplink)
+let serverBroadcast = new Map();
+let cmdId = 0, tick = 0;
+let stats = { b:{slots:0,deliv:0,ovf:0}, t:{deliv:0,ovf:0} };
+let animRunning = true;
+let prevTs = null;
+
+// ──────────────────────────────────────────────
+// Gateway
+// ──────────────────────────────────────────────
+class GW {
+  constructor(id, x, y) {
+    this.id = id; this.x = x; this.y = y;
+    this.color = GW_COLORS[id % GW_COLORS.length];
+    this.label = 'GW-' + String.fromCharCode(65 + id);
+    this.bQ = []; // broadcast queue: {cmdId, pending:Set<sheepId>, expiryTick}
+    this.tQ = []; // targeted queue:  {cmdId, sheepId, expiryTick}
+    this.range = 105;
+    // Uplink buffer: sheep IDs collected since last flush to server
+    this.uplinkBuffer = [];
+    this.flushTimerMs = rnd(0, 3000); // stagger so GWs don't all flush at once
+    this.MAX_BUFFER = 5;              // flush when 5 uplinks accumulated
+    this.FLUSH_INTERVAL_MS = 4000;    // or every ~4 real seconds (represents 6h)
+  }
+  bCount() { return this.bQ.length; }
+  tCount() { return this.tQ.length; }
+
+  // 1 slot covers all sheepIds (broadcast semantics)
+  addBcast(sheepIds, cId) {
+    if (this.bQ.length >= MAX_Q) return false;
+    this.bQ.push({ cmdId: cId, pending: new Set(sheepIds), expiryTick: tick + 16 });
+    return true;
+  }
+
+  // 1 slot per sheep (targeted semantics)
+  addTargeted(sheepId, cId) {
+    if (this.tQ.some(e => e.cmdId === cId && e.sheepId === sheepId)) return 'dup';
+    if (this.tQ.length >= MAX_Q) return 'overflow';
+    this.tQ.push({ cmdId: cId, sheepId, expiryTick: tick + 16 });
+    return 'ok';
+  }
+
+  deliverBcast(sheepId) {
+    for (let i = 0; i < this.bQ.length; i++) {
+      if (this.bQ[i].pending.has(sheepId)) {
+        this.bQ[i].pending.delete(sheepId);
+        const cid = this.bQ[i].cmdId;
+        if (this.bQ[i].pending.size === 0) this.bQ.splice(i, 1);
+        return cid;
+      }
+    }
+    return null;
+  }
+
+  deliverTargeted(sheepId) {
+    const i = this.tQ.findIndex(e => e.sheepId === sheepId);
+    if (i === -1) return null;
+    return this.tQ.splice(i, 1)[0].cmdId;
+  }
+
+  pruneExpired() {
+    this.bQ = this.bQ.filter(e => e.expiryTick > tick);
+    this.tQ = this.tQ.filter(e => e.expiryTick > tick);
+  }
+}
+
+// ──────────────────────────────────────────────
+// Sheep
+// ──────────────────────────────────────────────
+class Sheep {
+  constructor(id, x, y, nearGW) {
+    this.id = id; this.x = x; this.y = y;
+    this.hx = x; this.hy = y;       // home position (wanders around this)
+    this.vx = (Math.random()-.5)*.4;
+    this.vy = (Math.random()-.5)*.4;
+    this.lastGW = nearGW;
+    this.recentGWs = nearGW ? [nearGW] : []; // last 3 GWs this sheep used (old API tracks these)
+    this.nextUplink = Math.random() * 15; // stagger first uplinks (same scale as reset value ~8-16)
+    this.pendB = new Set(); // pending broadcast cmdIds
+    this.pendT = new Set(); // pending targeted cmdIds
+    this.delivB = new Set();
+    this.delivT = new Set();
+    this.migDest = null;   // migration destination {x,y}
+  }
+
+  nearestGW() {
+    let best = gws[0], bd = Infinity;
+    for (const g of gws) {
+      const d = hypot(this.x - g.x, this.y - g.y);
+      if (d < bd) { bd = d; best = g; }
+    }
+    return best;
+  }
+
+  update(dt) {
+    // Migrate home toward migDest
+    if (this.migDest) {
+      const dx = this.migDest.x - this.hx, dy = this.migDest.y - this.hy;
+      const d = hypot(dx, dy);
+      if (d < 2) { this.hx = this.migDest.x; this.hy = this.migDest.y; this.migDest = null; }
+      else { const s = Math.min(d, 0.03 * dt); this.hx += dx/d*s; this.hy += dy/d*s; }
+    }
+    // Wander
+    const dhx = this.hx - this.x, dhy = this.hy - this.y;
+    const dh = hypot(dhx, dhy);
+    if (dh > 30) { this.vx += dhx/dh*.06; this.vy += dhy/dh*.06; }
+    this.vx += (Math.random()-.5)*.03;
+    this.vy += (Math.random()-.5)*.03;
+    const spd = hypot(this.vx, this.vy);
+    if (spd > .5) { this.vx=this.vx/spd*.5; this.vy=this.vy/spd*.5; }
+    this.x = clamp(this.x + this.vx*dt*.045, 8, CW-8);
+    this.y = clamp(this.y + this.vy*dt*.045, 55, CH-8);
+  }
+}
+
+// ──────────────────────────────────────────────
+// Animated Packet
+// ──────────────────────────────────────────────
+class Pkt {
+  constructor(x1, y1, x2, y2, color, dur, cb) {
+    this.x1=x1; this.y1=y1; this.x2=x2; this.y2=y2;
+    this.color=color; this.dur=dur; this.t=0; this.done=false; this.cb=cb||null;
+  }
+  update(dt) {
+    this.t += dt / this.dur;
+    if (this.t >= 1) { this.t=1; this.done=true; this.cb && this.cb(); }
+  }
+  draw(ctx) {
+    const p = ease(this.t);
+    const x = this.x1 + (this.x2-this.x1)*p, y = this.y1 + (this.y2-this.y1)*p;
+    ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI*2);
+    ctx.fillStyle = this.color; ctx.fill();
+    // trail
+    const tx = this.x1 + (this.x2-this.x1)*Math.max(0,p-.12);
+    const ty = this.y1 + (this.y2-this.y1)*Math.max(0,p-.12);
+    ctx.beginPath(); ctx.moveTo(tx,ty); ctx.lineTo(x,y);
+    ctx.strokeStyle = this.color+'60'; ctx.lineWidth=1.5; ctx.stroke();
+  }
+}
+
+// ──────────────────────────────────────────────
+// Helpers
+// ──────────────────────────────────────────────
+function hypot(a, b) { return Math.sqrt(a*a+b*b); }
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function ease(t) { return t<.5 ? 2*t*t : -1+(4-2*t)*t; }
+function rnd(a, b) { return a + Math.random()*(b-a); }
+
+function totalSlots(mode) {
+  return gws.reduce((s, g) => s + (mode==='b' ? g.bCount() : g.tCount()), 0);
+}
+
+// ──────────────────────────────────────────────
+// GW Flush: GW sends its buffered uplinks to server,
+// server responds with targeted commands for those sheep
+// ──────────────────────────────────────────────
+const MAX_PER_FLUSH = 5; // server sends at most 5 commands per GW connection
+
+function processGWFlush(gw) {
+  const sheepIds = [...new Set(gw.uplinkBuffer)];
+  gw.uplinkBuffer = [];
+  gw.flushTimerMs = 0;
+  if (sheepIds.length === 0) return;
+
+  // GW → Server animation on both canvases (same physical connection serves both APIs)
+  pkts.b.push(new Pkt(gw.x, gw.y, SRV_X, SRV_Y, '#2a5a9a', 500));
+  pkts.t.push(new Pkt(gw.x, gw.y, SRV_X, SRV_Y, '#2a5a9a', 500, () => {
+    try {
+      // Combined capacity: bQ + tQ share the 50-slot limit
+      const available = MAX_Q - (gw.bQ.length + gw.tQ.length);
+      if (available <= 0) {
+        // GW full — server holds back all commands until next flush
+        renderMeters(); refreshStats();
+        return;
+      }
+
+      let sent = 0;
+      let gotBcast = false, gotTargeted = false;
+
+      // OLD API: send queued broadcast/direct commands for this GW
+      // (not filtered by which sheep are in the batch — old API is connection-based)
+      const bQueue = serverBroadcast.get(gw.id);
+      if (bQueue) {
+        while (bQueue.length > 0 && sent < MAX_PER_FLUSH && (gw.bQ.length + gw.tQ.length) < MAX_Q) {
+          const entry = bQueue[0];
+          const ok = gw.addBcast([...entry.pending], entry.cmdId);
+          if (ok) { bQueue.shift(); sent++; gotBcast = true; }
+          else break; // GW full
+        }
+      }
+
+      // NEW API: send targeted commands ONLY for sheep whose uplink is in this batch
+      for (const sheepId of sheepIds) {
+        if (sent >= MAX_PER_FLUSH) break;
+        if ((gw.bQ.length + gw.tQ.length) >= MAX_Q) break;
+        const pending = serverTargeted.get(sheepId);
+        if (!pending || pending.size === 0) continue;
+        for (const cId of [...pending]) {
+          if (sent >= MAX_PER_FLUSH) break;
+          if ((gw.bQ.length + gw.tQ.length) >= MAX_Q) break;
+          if (gw.addTargeted(sheepId, cId) === 'ok') { sent++; gotTargeted = true; }
+        }
+      }
+
+      // Server → GW animations (one per panel that received commands)
+      if (gotBcast)    pkts.b.push(new Pkt(SRV_X, SRV_Y, gw.x, gw.y, '#58a6ff', 500));
+      if (gotTargeted) pkts.t.push(new Pkt(SRV_X, SRV_Y, gw.x, gw.y, '#56d364', 500));
+      renderMeters(); refreshStats();
+    } catch(e) { console.error('processGWFlush cb:', e); }
+  }));
+}
+
+// ──────────────────────────────────────────────
+// Init / Reset
+// ──────────────────────────────────────────────
+function doReset() {
+  const nGW = +slGW.value, nSheep = +slSheep.value;
+  gws = []; flock = []; pkts = {b:[], t:[]};
+  serverTargeted.clear();
+  serverBroadcast.clear();
+  cmdId = 0; tick = 0;
+  stats = { b:{slots:0,deliv:0,ovf:0}, t:{deliv:0,ovf:0} };
+  prevTs = null;
+
+  // Place gateways
+  const margin = 90;
+  for (let i = 0; i < nGW; i++) {
+    const x = margin + (CW - 2*margin) * (i + .5) / nGW;
+    const y = CH * .38 + (i % 2 === 0 ? 0 : 18);
+    gws.push(new GW(i, x, y));
+  }
+
+  // Place sheep — distribute evenly around each GW
+  for (let i = 0; i < nSheep; i++) {
+    const g = gws[i % gws.length];
+    const ang = rnd(0, Math.PI*2), d = rnd(25, 85);
+    const x = clamp(g.x + Math.cos(ang)*d, 10, CW-10);
+    const y = clamp(g.y + Math.sin(ang)*d + 38, 55, CH-10);
+    flock.push(new Sheep(i, x, y, g));
+  }
+
+  clearOverflows();
+  renderMeters();
+  refreshStats();
+  logSys('Simulation reset — ' + nSheep + ' sheep, ' + nGW + ' gateways.');
+}
+
+// ──────────────────────────────────────────────
+// Scenarios
+// ──────────────────────────────────────────────
+function doSameCmd() {
+  cmdId++;
+  const cId = cmdId;
+  const allIds = flock.map(s => s.id);
+  let tAdded = 0;
+
+  // OLD API (broadcast): command queued on server for each GW — sent on next GW connection
+  // (not tied to any specific sheep's uplink; GW receives it whenever it next connects)
+  for (const g of gws) {
+    if (!serverBroadcast.has(g.id)) serverBroadcast.set(g.id, []);
+    serverBroadcast.get(g.id).push({ cmdId: cId, pending: new Set(allIds) });
+  }
+  flock.forEach(s => { if (!s.pendB.has(cId)) s.pendB.add(cId); });
+  // No immediate animation — server sends on next GW connection (flush)
+
+  // NEW API (targeted): command queued on server per sheep
+  for (const s of flock) {
+    if (!serverTargeted.has(s.id)) serverTargeted.set(s.id, new Set());
+    serverTargeted.get(s.id).add(cId);
+    s.pendT.add(cId);
+    tAdded++;
+  }
+
+  logCmd(`Same cmd #${cId}: Old broadcast → queued on server for ${gws.length} GWs (1 slot/GW, sent on next connection) | New targeted → queued on server for ${tAdded} sheep`);
+  refreshStats();
+}
+
+function doIndividualCmds() {
+  // Each sheep gets a UNIQUE command (different config per sheep)
+  //
+  // OLD API (direct): command queued on server for each recently-seen GW of this sheep
+  //   → sent to GW on next connection regardless of whether that sheep's uplink is in the batch
+  //   → 1-3 server-queued slots per sheep, spread across recent GWs
+  //
+  // NEW API (targeted): command queued on server, sent to GW ONLY when that GW's batch
+  //   contains this sheep's uplink — 1 slot on 1 GW, migrates on sheep movement
+  let bTot = 0, tTot = 0;
+
+  for (const s of flock) {
+    cmdId++;
+    const cId = cmdId;
+
+    // OLD DIRECT: queue on server for all recently-seen GWs for this sheep
+    const recentForSheep = s.recentGWs.length > 0 ? s.recentGWs : [s.lastGW || s.nearestGW()];
+    let sheepMarkedPendB = false;
+    for (const g of recentForSheep) {
+      if (!serverBroadcast.has(g.id)) serverBroadcast.set(g.id, []);
+      serverBroadcast.get(g.id).push({ cmdId: cId, pending: new Set([s.id]) });
+      bTot++;
+      if (!sheepMarkedPendB) { s.pendB.add(cId); sheepMarkedPendB = true; }
+    }
+    // No immediate animation — will appear when GW connects (flush)
+
+    // NEW TARGETED
+    if (!serverTargeted.has(s.id)) serverTargeted.set(s.id, new Set());
+    serverTargeted.get(s.id).add(cId);
+    s.pendT.add(cId);
+    tTot++;
+  }
+
+  const avgRecentGWs = (flock.reduce((s, sh) => s + sh.recentGWs.length, 0) / Math.max(1, flock.length)).toFixed(1);
+  logCmd(`Individual cmds: Old direct → ${bTot} server-queued slots across recent GWs (avg ${avgRecentGWs}/sheep) | New targeted → ${tTot} cmds on server`);
+  refreshStats();
+}
+
+function doConverge() {
+  // Move all sheep toward GW-A (first gateway)
+  const target = gws[0];
+  for (const s of flock) {
+    const ang = rnd(0, Math.PI*2), d = rnd(15, 60);
+    s.migDest = {
+      x: clamp(target.x + Math.cos(ang)*d, 10, CW-10),
+      y: clamp(target.y + Math.sin(ang)*d + 38, 55, CH-10)
+    };
+  }
+  logSys(`⚠ All ${flock.length} sheep converging toward ${target.label}. Try "Send same cmd" or "Individual cmds" after convergence to see overflow.`);
+}
+
+// ──────────────────────────────────────────────
+// Uplink processing
+//
+// Correct LoRa protocol model:
+//   1. Sheep sends LoRa uplink → stored in GW's local buffer
+//   2. GW waits for buffer to fill (5 msgs) OR timer to expire (6h)
+//   3. GW sends batch to server via cellular/ethernet
+//   4. Server responds with targeted commands for those sheep
+//   5. GW stores commands locally in its queue
+//   6. Next sheep uplink → GW delivers stored command to sheep (same LoRa session)
+// ──────────────────────────────────────────────
+function processUplink(s, speed) {
+  s.nextUplink -= 1;
+  if (s.nextUplink > 0) return;
+
+  const baseInterval = Math.max(1, Math.round(60 / speed));
+  s.nextUplink = baseInterval * (.7 + Math.random() * .6);
+
+  const g = s.nearestGW();
+  s.lastGW = g;
+  if (!s.recentGWs.includes(g)) {
+    s.recentGWs.push(g);
+    if (s.recentGWs.length > 3) s.recentGWs.shift();
+  }
+
+  // Step 1: Sheep → GW (LoRa uplink, stored in buffer — not forwarded yet)
+  g.uplinkBuffer.push(s.id);
+  if (Math.random() < .3) {
+    pkts.b.push(new Pkt(s.x, s.y, g.x, g.y, '#4a6688', 380));
+    pkts.t.push(new Pkt(s.x, s.y, g.x, g.y, '#4a6688', 380));
+  }
+
+  // Step 6 (broadcast): GW already has the broadcast command stored locally.
+  // Deliver it when sheep uplinks — no server round-trip needed.
+  // Old API: command stays on other GWs (wasted slots) until sheep uplinks there too or it expires.
+  const bCid = g.deliverBcast(s.id);
+  if (bCid !== null) {
+    const firstBDelivery = !s.delivB.has(bCid);
+    s.pendB.delete(bCid); s.delivB.add(bCid);
+    if (firstBDelivery) {
+      stats.b.deliv++;
+      pkts.b.push(new Pkt(g.x, g.y, s.x, s.y, '#56d364', 500));
+    }
+  }
+
+  // Step 6 (targeted): GW has the command only if it was transferred from server
+  // during a previous batch flush. If yes → deliver now.
+  // New API: server removes command from all GW caches upon delivery confirmation.
+  const tCid = g.deliverTargeted(s.id);
+  if (tCid !== null) {
+    const firstTDelivery = !s.delivT.has(tCid);
+    const srvQ = serverTargeted.get(s.id);
+    if (srvQ) { srvQ.delete(tCid); if (srvQ.size === 0) serverTargeted.delete(s.id); }
+    s.pendT.delete(tCid); s.delivT.add(tCid);
+    // Remove from all other GWs — server cleans caches on delivery confirmation
+    for (const og of gws) {
+      if (og !== g) og.tQ = og.tQ.filter(e => !(e.sheepId === s.id && e.cmdId === tCid));
+    }
+    if (firstTDelivery) {
+      stats.t.deliv++;
+      pkts.t.push(new Pkt(g.x, g.y, s.x, s.y, '#56d364', 500));
+      logLine('dlv', `[T] Sheep #${s.id} received cmd via ${g.label}`);
+    }
+  }
+
+  // Trigger immediate flush if buffer is full (5 messages)
+  if (g.uplinkBuffer.length >= g.MAX_BUFFER) {
+    processGWFlush(g);
+  }
+  // refreshStats/renderMeters run every frame in the main loop — no need to call here
+}
+
+// Increment the 96h expiry tick periodically
+let tickTimer = 0;
+function maybeTick(dt) {
+  tickTimer += dt;
+  if (tickTimer > 8000) { // every ~8 simulated "cycles" advance expiry
+    tickTimer = 0;
+    tick++;
+    for (const g of gws) g.pruneExpired();
+  }
+}
+
+// ──────────────────────────────────────────────
+// Rendering
+// ──────────────────────────────────────────────
+function drawCanvas(ctx, mode) {
+  ctx.clearRect(0, 0, CW, CH);
+
+  // Background gradient
+  const bg = ctx.createLinearGradient(0, 0, 0, CH);
+  bg.addColorStop(0, '#0d1117'); bg.addColorStop(1, '#111820');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, CW, CH);
+
+  // Server node
+  ctx.fillStyle = '#1c2230'; ctx.strokeStyle = '#2a4070'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.rect(SRV_X-22, SRV_Y-11, 44, 22);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#6e7681'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('SERVER', SRV_X, SRV_Y+4);
+  // Show server-side queue count above SERVER node on both canvases
+  const srvQCount = mode === 't'
+    ? Array.from(serverTargeted.values()).reduce((s, v) => s + v.size, 0)
+    : Array.from(serverBroadcast.values()).reduce((s, v) => s + v.length, 0);
+  if (srvQCount > 0) {
+    ctx.fillStyle = '#e3b341';
+    ctx.font = 'bold 9px sans-serif';
+    ctx.fillText(srvQCount + ' cmds', SRV_X, SRV_Y - 14);
+  }
+
+  // Gateways
+  for (const g of gws) {
+    // Signal range ring
+    ctx.beginPath(); ctx.arc(g.x, g.y, g.range, 0, Math.PI*2);
+    ctx.fillStyle = g.color + '08'; ctx.fill();
+    ctx.strokeStyle = g.color + '25'; ctx.lineWidth=1;
+    ctx.setLineDash([3,4]); ctx.stroke(); ctx.setLineDash([]);
+
+    // Server line (faint)
+    ctx.beginPath(); ctx.moveTo(SRV_X, SRV_Y+11); ctx.lineTo(g.x, g.y-14);
+    ctx.strokeStyle = g.color + '18'; ctx.lineWidth=1; ctx.stroke();
+
+    // Tower triangle
+    ctx.beginPath(); ctx.moveTo(g.x, g.y-15); ctx.lineTo(g.x-9, g.y+8); ctx.lineTo(g.x+9, g.y+8); ctx.closePath();
+    ctx.fillStyle = g.color; ctx.fill();
+    ctx.strokeStyle = '#0d1117'; ctx.lineWidth=1; ctx.stroke();
+
+    // Label
+    ctx.fillStyle = '#e1e4e8'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign='center';
+    ctx.fillText(g.label, g.x, g.y+22);
+
+    // Mini queue bar (GW local command store)
+    const q = mode === 'b' ? g.bCount() : g.tCount();
+    const pct = q / MAX_Q;
+    const barW=44, barH=5, barX=g.x-22, barY=g.y+28;
+    ctx.fillStyle='#1c2230'; ctx.fillRect(barX,barY,barW,barH);
+    ctx.fillStyle = pct>.8?'#f85149':pct>.5?'#e3b341':g.color;
+    ctx.fillRect(barX,barY,barW*Math.min(1,pct),barH);
+    ctx.fillStyle='#6e7681'; ctx.font='9px sans-serif'; ctx.textAlign='center';
+    ctx.fillText(q+'/'+MAX_Q, g.x, g.y+42);
+
+    // Uplink buffer dots — shows messages buffered since last flush (both panels)
+    const bufN = Math.min(g.uplinkBuffer.length, g.MAX_BUFFER);
+    for (let i = 0; i < g.MAX_BUFFER; i++) {
+      const dx = -10 + i * 5, dy = g.y + 50;
+      ctx.beginPath(); ctx.arc(g.x + dx, dy, 2, 0, Math.PI*2);
+      ctx.fillStyle = i < bufN ? '#4a7ab5' : '#1c2230';
+      ctx.fill();
+    }
+    // Flush timer arc — shows when the GW will next send its batch (both panels)
+    const flushPct = Math.min(1, g.flushTimerMs / g.FLUSH_INTERVAL_MS);
+    if (flushPct > 0.05) {
+      ctx.beginPath();
+      ctx.arc(g.x, g.y - 4, 13, -Math.PI/2, -Math.PI/2 + flushPct * Math.PI*2);
+      ctx.strokeStyle = '#2a5a9a55';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+
+  // Sheep
+  for (const s of flock) {
+    const hasPend = mode==='b' ? s.pendB.size>0 : s.pendT.size>0;
+    const wasDeliv = mode==='b' ? s.delivB.size>0 : s.delivT.size>0;
+    const gwColor = s.lastGW ? s.lastGW.color : '#4a5568';
+
+    const r = hasPend ? 3.5 : 2.5;
+    ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, Math.PI*2);
+    ctx.fillStyle = hasPend ? '#e3b341' : wasDeliv ? '#56d36499' : gwColor+'99';
+    ctx.fill();
+
+    if (hasPend) {
+      // Pulsing ring — simulated with static ring (full animation would need per-sheep state)
+      ctx.beginPath(); ctx.arc(s.x, s.y, 6, 0, Math.PI*2);
+      ctx.strokeStyle = '#e3b34150'; ctx.lineWidth=1.5; ctx.stroke();
+    }
+  }
+
+  // Packets
+  pkts[mode === 'b' ? 'b' : 't'].forEach(p => p.draw(ctx));
+}
+
+function spawnPktSrvGW(mode, gw, color) {
+  pkts[mode].push(new Pkt(SRV_X, SRV_Y, gw.x, gw.y, color, 550));
+}
+
+function renderMeters() {
+  for (const mode of ['b','t']) {
+    const el = document.getElementById(mode==='b' ? 'metersBcast' : 'metersTarg');
+    el.innerHTML = '';
+    for (const g of gws) {
+      const q = mode==='b' ? g.bCount() : g.tCount();
+      const pct = q / MAX_Q;
+      const cls = pct>.8 ? 'c-danger' : pct>.5 ? 'c-warn' : 'c-safe';
+      const row = document.createElement('div');
+      row.className = 'meter-row';
+      row.innerHTML =
+        `<span class="meter-gw-label" style="color:${g.color}">${g.label}</span>` +
+        `<div class="meter-track"><div class="meter-fill ${cls}" style="width:${Math.min(100,pct*100).toFixed(1)}%"></div></div>` +
+        `<span class="meter-num ${cls}">${q}/${MAX_Q}</span>`;
+      el.appendChild(row);
+    }
+  }
+}
+
+function refreshStats() {
+  const bs = totalSlots('b'), ts2 = totalSlots('t');
+  const srvT = Array.from(serverTargeted.values()).reduce((s, v) => s + v.size, 0);
+  const srvB = Array.from(serverBroadcast.values()).reduce((s, v) => s + v.length, 0);
+  setText('sbSrvQ',  srvB);
+  setText('sbSlots', bs);
+  setText('sbDeliv', stats.b.deliv);
+  setText('sbOvf',   stats.b.ovf);
+  setText('stSrvQ',  srvT);
+  setText('stSlots', ts2);
+  setText('stDeliv', stats.t.deliv);
+  setText('stOvf',   stats.t.ovf);
+}
+
+function setText(id, v) { document.getElementById(id).textContent = v; }
+
+function showOverflow(mode) {
+  document.getElementById(mode==='b' ? 'ovfBcast' : 'ovfTarg').classList.add('show');
+}
+
+function clearOverflows() {
+  document.getElementById('ovfBcast').classList.remove('show');
+  document.getElementById('ovfTarg').classList.remove('show');
+}
+
+// ──────────────────────────────────────────────
+// Logging
+// ──────────────────────────────────────────────
+let logSeq = 0;
+function logLine(cls, msg) {
+  const el = document.getElementById('logEl');
+  const t = new Date();
+  const ts = String(t.getMinutes()).padStart(2,'0')+':'+String(t.getSeconds()).padStart(2,'0');
+  const d = document.createElement('div');
+  d.className = 'log-line';
+  d.innerHTML = `<span class="ts">[${ts}]</span> <span class="${cls}">${msg}</span>`;
+  el.insertBefore(d, el.firstChild);
+  while (el.children.length > 60) el.removeChild(el.lastChild);
+  if (++logSeq > 500) logSeq = 0; // prevent overflow
+}
+function logCmd(m) { logLine('cmd', m); }
+function logSys(m) { logLine('sys', m); }
+function logMig(m) { logLine('mig', m); }
+function logOvf(m) { logLine('ovf', m); }
+
+// ──────────────────────────────────────────────
+// Main animation loop
+// ──────────────────────────────────────────────
+const cvB = document.getElementById('cvBcast');
+const cvT = document.getElementById('cvTarg');
+const ctxB = cvB.getContext('2d');
+const ctxT = cvT.getContext('2d');
+
+// Uplink timers are in "frames" (decremented each frame)
+// processUplink uses s.nextUplink as a frame countdown
+
+function loop(ts) {
+  if (!animRunning) return;
+  const dt = prevTs === null ? 16 : Math.min(ts - prevTs, 80);
+  prevTs = ts;
+
+  const speed = +slSpeed.value;
+
+  // Update sheep & process uplinks
+  for (const s of flock) {
+    s.update(dt);
+    // Scale uplink frequency to speed slider
+    // At speed=5: ~every 3s real time (1 sim cycle); at speed=20: ~every 0.75s
+    s.nextUplink -= dt * speed / 1000;
+    if (s.nextUplink <= 0) processUplink(s, speed);
+  }
+
+  maybeTick(dt * speed);
+
+  // Tick GW flush timers — flush when timer expires (even if buffer not full)
+  for (const gw of gws) {
+    gw.flushTimerMs += dt;
+    if (gw.flushTimerMs >= gw.FLUSH_INTERVAL_MS) {
+      processGWFlush(gw); // resets timer internally
+    }
+  }
+
+  // Update packets
+  for (const mode of ['b','t']) {
+    pkts[mode] = pkts[mode].filter(p => !p.done);
+    for (const p of [...pkts[mode]]) { try { p.update(dt); } catch(e) { p.done=true; console.error('pkt update:', e); } }
+  }
+
+  // Draw
+  drawCanvas(ctxB, 'b');
+  drawCanvas(ctxT, 't');
+
+  refreshStats();
+  renderMeters();
+
+  requestAnimationFrame(loop);
+}
+
+// ──────────────────────────────────────────────
+// Slider wiring
+// ──────────────────────────────────────────────
+const slSheep = document.getElementById('slSheep');
+const slGW    = document.getElementById('slGW');
+const slSpeed = document.getElementById('slSpeed');
+
+slSheep.addEventListener('input', () => { document.getElementById('vSheep').textContent = slSheep.value; });
+slGW.addEventListener('input',    () => { document.getElementById('vGW').textContent    = slGW.value; });
+slSpeed.addEventListener('input', () => { document.getElementById('vSpeed').textContent = slSpeed.value + '×'; });
+
+// ──────────────────────────────────────────────
+// Boot
+// ──────────────────────────────────────────────
+doReset();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
